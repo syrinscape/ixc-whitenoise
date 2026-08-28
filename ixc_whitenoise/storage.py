@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import os
 import posixpath
 import re
 import six
@@ -75,6 +76,15 @@ class UniqueMixin(object):
     """
 
     def generate_content_hash(self, content):
+        # A named binary file opened without a mode is decoded by Python 3.
+        # Reopen it as binary before either hashing or saving it.
+        if (
+            getattr(content.file, 'encoding', None)
+            and getattr(content, 'name', None)
+            and os.path.exists(content.name)
+        ):
+            content.close()
+            content.open('rb')
         # Rewind content to ensure we generate a complete hash.
         content.seek(0)
         # Generate content hash.
